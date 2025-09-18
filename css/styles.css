@@ -1066,8 +1066,9 @@ a:hover {
 /* Chart Tabs Styling */
 .chart-tabs {
     display: flex;
-    gap: 5px;
-    margin-bottom: 5px;
+    gap: 8px;
+    margin: 6px 0 8px 0;
+    flex-wrap: wrap;
 }
 
 .chart-tab {
@@ -1076,20 +1077,25 @@ a:hover {
     color: var(--neon-green);
     font-family: 'Press Start 2P', cursive;
     font-size: 0.6rem;
-    padding: 3px 8px;
+    padding: 4px 10px;
     cursor: pointer;
     border-radius: 3px;
-    flex: 1;
+    flex: 0 0 auto;
     transition: all 0.3s ease;
+    text-align: center;
+    user-select: none;
 }
 
 .chart-tab:hover {
-    background-color: rgba(0, 255, 0, 0.2);
+    background-color: rgba(0, 255, 0, 0.18);
+    transform: translateY(-1px);
+    box-shadow: 0 0 6px rgba(0,255,0,0.25);
 }
 
 .chart-tab.active {
     background-color: rgba(0, 255, 0, 0.3);
     box-shadow: 0 0 8px var(--neon-green);
+    border-color: #00ffaa;
 }
 
 .chart-container {
@@ -1099,6 +1105,73 @@ a:hover {
 
 .chart-container.active {
     display: block;
+}
+
+/* Market Tracker Charts */
+.asset-expanded-details .asset-chart-container {
+    height: 220px;
+    border: 1px solid rgba(0, 255, 255, 0.35);
+    border-radius: 6px;
+    background: linear-gradient(180deg, rgba(0,10,30,0.5), rgba(0,0,0,0.3));
+    padding: 6px;
+}
+
+.asset-expanded-details {
+    margin-top: 8px;
+}
+
+/* Market tracker metadata badges (horizontal, rainbow glow) */
+.asset-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 6px;
+    flex-wrap: wrap;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-family: 'Press Start 2P', cursive;
+    color: #e6f7ff;
+    background: rgba(0, 20, 40, 0.6);
+    border: 1px solid rgba(0, 255, 255, 0.25);
+    position: relative;
+}
+
+.badge::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: 999px;
+    padding: 2px;
+    background: conic-gradient(
+        from 0deg,
+        #ff00ff,
+        #00ffff,
+        #00ff88,
+        #ffff00,
+        #ff8800,
+        #ff00ff
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+.countdown-label, .update-label {
+    color: #8fd6ff;
+}
+
+.countdown-timer, .update-time {
+    color: #fff;
 }
 
 /* Sandbox Environment Base Styles */

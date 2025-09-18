@@ -4,7 +4,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     // API keys
-    const FINNHUB_API_KEY = 'ctvukbpr01ql96gpfktgctvukbpr01ql96gpfku0';
+    const FINNHUB_API_KEY = 'd3638d1r01qumnp3vksgd3638d1r01qumnp3vkt0';
     const GOLD_API_KEY = 'goldapi-vhj1419mad0eroz-io';
     
     // Define timeframes
@@ -22,26 +22,26 @@ document.addEventListener('DOMContentLoaded', () => {
         bitcoin: { 
             symbol: 'BINANCE:BTCUSDT', 
             type: 'crypto',
-            refreshInterval: 120000, // 2 minutes
+            refreshInterval: 43200000, // 12 hours
             lastUpdate: 0,
             historicalData: {},
-            currentTimeframe: 'realtime'
+            currentTimeframe: 'daily'
         },
         gold: { 
             symbol: 'XAU', 
             type: 'metal',
-            refreshInterval: 300000, // 5 minutes
+            refreshInterval: 43200000, // 12 hours
             lastUpdate: 0,
             historicalData: {},
-            currentTimeframe: 'realtime'
+            currentTimeframe: 'daily'
         },
         silver: { 
             symbol: 'XAG', 
             type: 'metal',
-            refreshInterval: 300000, // 5 minutes
+            refreshInterval: 43200000, // 12 hours
             lastUpdate: 0,
             historicalData: {},
-            currentTimeframe: 'realtime'
+            currentTimeframe: 'daily'
         }
     };
     
@@ -51,8 +51,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Set up interactive features
     setupInteractiveFeatures();
     
-    // Update all assets initially
+    // Update all assets initially and fetch historical for default timeframe
     updateAssetPrices();
+    Object.keys(assets).forEach(assetId => {
+        fetchHistoricalData(assetId, assets[assetId].currentTimeframe);
+    });
     
     // Set up the main update loop
     setInterval(() => {
@@ -79,12 +82,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const assetId = item.id;
             
             // Add hover sound effect
-            item.addEventListener('mouseenter', () => {
-                playSound('hover');
+            item.addEventListener('mouseenter', (e) => {
+                if (!item.classList.contains('expanded')) {
+                    playSound('hover');
+                }
             });
             
             // Add click to expand with details
-            item.addEventListener('click', () => {
+            item.addEventListener('click', (e) => {
+                // Ignore clicks inside the expanded detail area (e.g., chart, tabs)
+                if (e.target.closest('.asset-expanded-details')) {
+                    e.stopPropagation();
+                    return;
+                }
                 playSound('select');
                 toggleAssetDetails(assetId);
                 
@@ -94,6 +104,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!asset.historicalData[asset.currentTimeframe] ||
                         asset.historicalData[asset.currentTimeframe].length === 0) {
                         fetchHistoricalData(assetId, asset.currentTimeframe);
+                    } else {
+                        updateChart(assetId, asset.historicalData[asset.currentTimeframe]);
                     }
                 }
             });
@@ -102,11 +114,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const detailsContainer = document.createElement('div');
             detailsContainer.className = 'asset-expanded-details';
             
-            // Create timeframe tabs
-            let timeframeTabs = '<div class="timeframe-tabs">';
+            // Create timeframe tabs (styled as compact horizontal chips)
+            let timeframeTabs = '<div class="chart-tabs">';
             Object.keys(timeframes).forEach(timeframeKey => {
-                const isActive = timeframeKey === 'realtime' ? 'active' : '';
-                timeframeTabs += `<div class="timeframe-tab ${isActive}" data-timeframe="${timeframeKey}">${timeframes[timeframeKey].label}</div>`;
+                const isActive = timeframeKey === assets[assetId].currentTimeframe ? 'active' : '';
+                timeframeTabs += `<div class="chart-tab ${isActive}" data-timeframe="${timeframeKey}">${timeframes[timeframeKey].label}</div>`;
             });
             timeframeTabs += '</div>';
             
@@ -116,30 +128,35 @@ document.addEventListener('DOMContentLoaded', () => {
                     <canvas id="${assetId}-chart" width="300" height="150"></canvas>
                 </div>
                 <div class="asset-meta">
-                    <div class="asset-refresh-countdown">
-                        <div class="countdown-label">Refreshing in</div>
-                        <div class="countdown-timer" id="${assetId}-countdown">--</div>
+                    <div class="asset-refresh-countdown badge">
+                        <span class="countdown-label">Refreshing in</span>
+                        <span class="countdown-timer" id="${assetId}-countdown">--</span>
                     </div>
-                    <div class="asset-last-updated">
-                        <div class="update-label">Last updated</div>
-                        <div class="update-time" id="${assetId}-update-time">--</div>
+                    <div class="asset-last-updated badge">
+                        <span class="update-label">Updated</span>
+                        <span class="update-time" id="${assetId}-update-time">--</span>
                     </div>
                 </div>
             `;
             
             item.appendChild(detailsContainer);
             
+            // Prevent clicks in details from bubbling to the parent
+            detailsContainer.addEventListener('click', (e) => {
+                e.stopPropagation();
+            });
+
             // Initialize the mini chart
             initializeChart(assetId);
             
             // Add click event for timeframe tabs
-            const tabs = detailsContainer.querySelectorAll('.timeframe-tab');
+            const tabs = detailsContainer.querySelectorAll('.chart-tab');
             tabs.forEach(tab => {
                 tab.addEventListener('click', (e) => {
                     e.stopPropagation(); // Prevent closing the expanded view
                     
                     // Update active tab
-                    detailsContainer.querySelectorAll('.timeframe-tab').forEach(t => {
+                    detailsContainer.querySelectorAll('.chart-tab').forEach(t => {
                         t.classList.remove('active');
                     });
                     tab.classList.add('active');
@@ -165,7 +182,12 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Initialize chart
     function initializeChart(assetId) {
-        const ctx = document.getElementById(`${assetId}-chart`).getContext('2d');
+        const canvas = document.getElementById(`${assetId}-chart`);
+        const ctx = canvas.getContext('2d');
+        // Ensure the canvas has height in case responsive sizing fails
+        if (!canvas.style.height) {
+            canvas.style.height = '180px';
+        }
         miniCharts[assetId] = new Chart(ctx, {
             type: 'line',
             data: {
@@ -224,11 +246,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 },
                 scales: {
                     x: {
-                        display: false
+                        display: true,
+                        grid: {
+                            color: 'rgba(255,255,255,0.05)'
+                        },
+                        ticks: {
+                            color: '#9fb3c8',
+                            maxRotation: 0,
+                            autoSkip: true,
+                            font: { size: 10 }
+                        }
                     },
                     y: {
-                        display: false,
-                        beginAtZero: false
+                        display: true,
+                        beginAtZero: false,
+                        grid: {
+                            color: 'rgba(255,255,255,0.05)'
+                        },
+                        ticks: {
+                            color: '#9fb3c8',
+                            font: { size: 10 },
+                            callback: function(value) {
+                                return '$' + Number(value).toLocaleString();
+                            }
+                        }
                     }
                 },
                 interaction: {
@@ -434,7 +475,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     break;
                 case 'fiveYear':
                     from = to - (5 * 365 * 24 * 60 * 60); // Last 5 years
-                    resolution = 'M'; // Monthly candles
+                    // Use weekly candles for better availability; aggregate visually
+                    resolution = 'W';
                     break;
                 default:
                     from = to - (24 * 60 * 60);
@@ -452,7 +494,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return response.json();
                 })
                 .then(data => {
-                    if (data.s === 'ok' && data.c && data.t) {
+                    if (data.s === 'ok' && data.c && data.t && data.t.length > 0) {
                         // Process candle data
                         const historicalData = [];
                         for (let i = 0; i < data.t.length; i++) {
@@ -485,8 +527,17 @@ document.addEventListener('DOMContentLoaded', () => {
                         asset.historicalData[timeframeKey] = historicalData;
                         updateChart(assetId, historicalData);
                     } else {
-                        throw new Error('Invalid data format');
+                        // Fallback: simulate when API returns no data (rate limits or symbol issues)
+                        const simulatedData = simulateHistoricalData(assetId, timeframeKey);
+                        asset.historicalData[timeframeKey] = simulatedData;
+                        updateChart(assetId, simulatedData);
                     }
+                })
+                .catch(() => {
+                    // Final fallback on error
+                    const simulatedData = simulateHistoricalData(assetId, timeframeKey);
+                    asset.historicalData[timeframeKey] = simulatedData;
+                    updateChart(assetId, simulatedData);
                 });
         } else if (asset.type === 'metal') {
             // For precious metals, we'll simulate historical data since many APIs require premium subscriptions
